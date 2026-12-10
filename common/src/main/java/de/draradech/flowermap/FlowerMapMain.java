@@ -4,8 +4,8 @@ import com.mojang.blaze3d.platform.InputConstants;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.Entity;
 
 import me.shedaniel.autoconfig.AutoConfig;
 import me.shedaniel.autoconfig.ConfigHolder;
@@ -48,17 +48,17 @@ public class FlowerMapMain {
 
     public static void render(GuiGraphicsExtractor guiGraphics)
     {
+        Entity cameraEntity = Minecraft.getInstance().getCameraEntity();
         if (keyIncreaseY.consumeClick()  && config.enabled && config.mode == FlowerMapConfig.EMode.FIXED) {config.fixedY = Math.clamp(config.fixedY + 1L, -63, 319); configHolder.save();}
         if (keyDecreaseY.consumeClick()  && config.enabled && config.mode == FlowerMapConfig.EMode.FIXED) {config.fixedY = Math.clamp(config.fixedY - 1L, -63, 319); configHolder.save();}
         if (keySetY.consumeClick() && config.enabled && config.mode == FlowerMapConfig.EMode.FIXED) {
-            LocalPlayer player = Minecraft.getInstance().player;
-            if (player != null) {
-                config.fixedY = player.getBlockY();
+            if (cameraEntity != null) {
+                config.fixedY = cameraEntity.getBlockY();
                 configHolder.save();
             }
         }
         if (keyToggleMode.consumeClick() && config.enabled) {config.mode = FlowerMapConfig.EMode.values()[(config.mode.ordinal() + 1) % (FlowerMapConfig.EMode.values().length)];  configHolder.save();}
         if (keyToggle.consumeClick()) {config.enabled = !config.enabled; configHolder.save();}
-        renderer.render(guiGraphics);
+        if (cameraEntity != null) renderer.render(guiGraphics, cameraEntity);
     }
 }

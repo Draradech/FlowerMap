@@ -9,7 +9,6 @@ import com.mojang.blaze3d.platform.Window;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.GuiPipeline;
-import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.HolderSet;
 import net.minecraft.data.worldgen.features.VegetationFeatures;
 import net.minecraft.util.Util;
@@ -28,6 +27,7 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.RandomSource;
 import net.minecraft.util.profiling.Profiler;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 import net.minecraft.world.level.block.Blocks;
@@ -337,12 +337,11 @@ public class FlowerMapRenderer
         }
     }
     
-    public void render(GuiGraphicsExtractor guiGraphics)
+    public void render(GuiGraphicsExtractor guiGraphics, Entity cameraEntity)
     {
         if (!FlowerMapMain.config.enabled) return;
-        LocalPlayer player = minecraft.player;
-        if (player == null) return;
-        Level level = player.level();
+        Level level = cameraEntity.level();
+        BlockPos cameraPos = cameraEntity.blockPosition();
         
         Profiler.get().push(FlowerMapMain.MODID);
         
@@ -367,7 +366,7 @@ public class FlowerMapRenderer
             Profiler.get().push("upload");
             pixels.writeToGpuTexture(RenderSystem.getDevice().createCommandEncoder(), texture.texture());
             Profiler.get().pop();
-            renderSnapshot = new RenderSnapshot(level, player.blockPosition().immutable(), FlowerMapMain.config.mode, FlowerMapMain.config.fixedY);
+            renderSnapshot = new RenderSnapshot(level, cameraPos.immutable(), FlowerMapMain.config.mode, FlowerMapMain.config.fixedY);
             textureRendering = true;
         }
         
@@ -376,22 +375,21 @@ public class FlowerMapRenderer
         guiGraphics.blit(texture.textureView(), texture.sampler(), mapX, 5, mapX + 256, 5 + 256, 0.0F, 1.0F, 0.0F, 1.0F);
         
         // Y LEVEL AND BIOME
-        BlockPos.MutableBlockPos pos = player.blockPosition().mutable();
+        BlockPos.MutableBlockPos pos = cameraPos.mutable();
 
         if (FlowerMapMain.config.mode == FlowerMapConfig.EMode.PLAYER)
         {
-            guiGraphics.text(minecraft.font, String.format("Position (xzy): %d, %d, %d (player)", player.getBlockX(), player.getBlockZ(), player.getBlockY()), (int)width - 256 - 5, 256 + 5 + 5 + 12, 0xffffffff);
+            guiGraphics.text(minecraft.font, String.format("Position (xzy): %d, %d, %d (player)", pos.getX(), pos.getZ(), pos.getY()), (int)width - 256 - 5, 256 + 5 + 5 + 12, 0xffffffff);
         }
         else if (FlowerMapMain.config.mode == FlowerMapConfig.EMode.FIXED)
         {
-            guiGraphics.text(minecraft.font, String.format("Position (xzy): %d, %d, %d (fixed y)", player.getBlockX(), player.getBlockZ(), FlowerMapMain.config.fixedY), (int)width - 256 - 5, 256 + 5 + 5 + 12, 0xffffffff);
             pos.setY(FlowerMapMain.config.fixedY);
+            guiGraphics.text(minecraft.font, String.format("Position (xzy): %d, %d, %d (fixed y)", pos.getX(), pos.getZ(), pos.getY()), (int)width - 256 - 5, 256 + 5 + 5 + 12, 0xffffffff);
         }
         else if (FlowerMapMain.config.mode == FlowerMapConfig.EMode.SURFACE)
         {
-            int y = level.getHeight(Heightmap.Types.WORLD_SURFACE, player.getBlockX(), player.getBlockZ());
-            guiGraphics.text(minecraft.font, String.format("Position (xzy): %d, %d, %d (surface)", player.getBlockX(), player.getBlockZ(), y), (int)width - 256 - 5, 256 + 5 + 5 + 12, 0xffffffff);
-            pos.setY(y);
+            pos.setY(level.getHeight(Heightmap.Types.WORLD_SURFACE, pos.getX(), pos.getZ()));
+            guiGraphics.text(minecraft.font, String.format("Position (xzy): %d, %d, %d (surface)", pos.getX(), pos.getZ(), pos.getY()), (int)width - 256 - 5, 256 + 5 + 5 + 12, 0xffffffff);
         }
 
         Holder<Biome> biomeEntry = level.getBiome(pos);
@@ -424,7 +422,7 @@ public class FlowerMapRenderer
         
         // PLAYER POSITION MARKER
         guiGraphics.pose().translate((int)width - 256 - 5 + 128, 5 + 128);
-        guiGraphics.pose().rotate((float)(Math.PI / 180.0) * (player.getYRot() + 180.0f));
+        guiGraphics.pose().rotate((float)(Math.PI / 180.0) * (cameraEntity.getViewYRot(1.0F) + 180.0f));
         guiGraphics.blit(GuiPipeline.TEXTURED, pointerLocation, -8, -9, 0.0F, 0.0F, 16, 16, 16, 16);
         
         guiGraphics.pose().popMatrix();
