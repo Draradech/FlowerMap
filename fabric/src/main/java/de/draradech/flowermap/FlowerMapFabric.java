@@ -21,7 +21,7 @@ public class FlowerMapFabric implements ModInitializer {
         HudElementRegistry.attachElementAfter(
             VanillaHudElements.BOSS_BAR,
             Identifier.fromNamespaceAndPath(FlowerMapMain.MODID,"hud-layer"),
-            (guiGraphics, delta) -> { FlowerMapMain.render(guiGraphics); }
+            FlowerMapMain::render
         );
     }
 }

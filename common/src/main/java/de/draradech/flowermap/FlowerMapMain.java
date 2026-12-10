@@ -6,7 +6,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 
 import me.shedaniel.autoconfig.AutoConfig;
 import me.shedaniel.autoconfig.ConfigHolder;
@@ -49,8 +48,8 @@ public class FlowerMapMain {
 
     public static void render(GuiGraphicsExtractor guiGraphics)
     {
-        if (keyIncreaseY.consumeClick()  && config.enabled && config.mode == FlowerMapConfig.EMode.FIXED) {config.fixedY = Mth.clamp(config.fixedY + 1, -63, 319); configHolder.save();}
-        if (keyDecreaseY.consumeClick()  && config.enabled && config.mode == FlowerMapConfig.EMode.FIXED) {config.fixedY = Mth.clamp(config.fixedY - 1, -63, 319); configHolder.save();}
+        if (keyIncreaseY.consumeClick()  && config.enabled && config.mode == FlowerMapConfig.EMode.FIXED) {config.fixedY = Math.clamp(config.fixedY + 1L, -63, 319); configHolder.save();}
+        if (keyDecreaseY.consumeClick()  && config.enabled && config.mode == FlowerMapConfig.EMode.FIXED) {config.fixedY = Math.clamp(config.fixedY - 1L, -63, 319); configHolder.save();}
         if (keySetY.consumeClick() && config.enabled && config.mode == FlowerMapConfig.EMode.FIXED) {
             LocalPlayer player = Minecraft.getInstance().player;
             if (player != null) {

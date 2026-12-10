@@ -1,9 +1,7 @@
 package de.draradech.flowermap;
 
 import me.shedaniel.autoconfig.AutoConfigClient;
-import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.resources.Identifier;
 import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
@@ -12,7 +10,6 @@ import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.common.Mod;
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
 import net.neoforged.neoforge.client.event.RegisterKeyMappingsEvent;
-import net.neoforged.neoforge.client.gui.GuiLayer;
 import net.neoforged.neoforge.client.gui.IConfigScreenFactory;
 import net.neoforged.neoforge.client.gui.VanillaGuiLayers;
 
@@ -44,11 +41,8 @@ public class FlowerMapNeoforge {
             event.registerAbove(
                 VanillaGuiLayers.BOSS_OVERLAY,
                 Identifier.fromNamespaceAndPath(FlowerMapMain.MODID,"hud-layer"),
-                new GuiLayer() {
-                    @Override
-                    public void render(GuiGraphicsExtractor guiGraphics, DeltaTracker deltaTracker) {
-                        if (!Minecraft.getInstance().gui.hud.isHidden()) FlowerMapMain.render(guiGraphics);
-                    }
+                guiGraphics -> {
+                    if (!Minecraft.getInstance().gui.hud.isHidden()) FlowerMapMain.render(guiGraphics);
                 }
             );
         }

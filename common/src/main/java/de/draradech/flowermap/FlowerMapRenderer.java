@@ -4,15 +4,17 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 import com.google.common.collect.ImmutableList;
+import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.platform.Window;
+import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.GuiPipeline;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.core.HolderSet;
 import net.minecraft.data.worldgen.features.VegetationFeatures;
 import net.minecraft.util.Util;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.TextureResources;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Holder.Reference;
@@ -51,8 +53,8 @@ public class FlowerMapRenderer
     final RandomSource rand_text = RandomSource.create();
     final Minecraft minecraft;
 
-    DynamicTexture texture = null;
-    Identifier textureLocation;
+    NativeImage pixels;
+    TextureResources texture;
     Identifier pointerLocation;
 
     Map<Block, Integer> colorMap = new LinkedHashMap<>();
@@ -319,7 +321,7 @@ public class FlowerMapRenderer
                             }
                             pos.setZ(pz + z - 128);
                             Block block = getRandomFlowerAt(level, pos, rand_render);
-                            texture.getPixels().setPixel(x, z, colorMap.getOrDefault(block, errorMap.getOrDefault(block, errorMap.get(Blocks.WOOL.green()))));
+                            pixels.setPixel(x, z, colorMap.getOrDefault(block, errorMap.getOrDefault(block, errorMap.get(Blocks.WOOL.green()))));
                         }
                     }
                     nextX = endX;
@@ -347,10 +349,9 @@ public class FlowerMapRenderer
         // SETUP
         if (texture == null)
         {
-            texture = new DynamicTexture((String)null, 256, 256, false);
+            pixels = new NativeImage(256, 256, true);
+            texture = TextureResources.from2dImage(() -> "Flower Map", pixels);
             pointerLocation = Identifier.fromNamespaceAndPath(FlowerMapMain.MODID, "pointer.png");
-            textureLocation = Identifier.fromNamespaceAndPath(FlowerMapMain.MODID, "dynamic_map");
-            minecraft.getTextureManager().register(textureLocation, texture);
         }
 
         Window window = minecraft.getWindow();
@@ -364,14 +365,15 @@ public class FlowerMapRenderer
         if (textureRendering == false)
         {
             Profiler.get().push("upload");
-            texture.upload();
+            pixels.writeToGpuTexture(RenderSystem.getDevice().createCommandEncoder(), texture.texture());
             Profiler.get().pop();
             renderSnapshot = new RenderSnapshot(level, player.blockPosition().immutable(), FlowerMapMain.config.mode, FlowerMapMain.config.fixedY);
             textureRendering = true;
         }
         
         // FLOWER GRADIENT TEXTURE
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, textureLocation, (int)width - 256 - 5, 5, 0.0F, 0.0F, 256, 256, 256, 256);
+        int mapX = (int)width - 256 - 5;
+        guiGraphics.blit(texture.textureView(), texture.sampler(), mapX, 5, mapX + 256, 5 + 256, 0.0F, 1.0F, 0.0F, 1.0F);
         
         // Y LEVEL AND BIOME
         BlockPos.MutableBlockPos pos = player.blockPosition().mutable();
@@ -423,7 +425,7 @@ public class FlowerMapRenderer
         // PLAYER POSITION MARKER
         guiGraphics.pose().translate((int)width - 256 - 5 + 128, 5 + 128);
         guiGraphics.pose().rotate((float)(Math.PI / 180.0) * (player.getYRot() + 180.0f));
-        guiGraphics.blit(RenderPipelines.GUI_TEXTURED, pointerLocation, -8, -9, 0.0F, 0.0F, 16, 16, 16, 16);
+        guiGraphics.blit(GuiPipeline.TEXTURED, pointerLocation, -8, -9, 0.0F, 0.0F, 16, 16, 16, 16);
         
         guiGraphics.pose().popMatrix();
         Profiler.get().pop();
